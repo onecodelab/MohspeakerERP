@@ -89,7 +89,22 @@ def patch_toolbar():
     with open(TOOLBAR_JS_PATH, "r", encoding="utf-8") as f:
         content = f.read()
         
-    if "change_language" in content:
+    # If already has change_language but NOT show_add_stock_dialog, clean up to re-apply both
+    if "change_language" in content and "show_add_stock_dialog" not in content:
+        print("toolbar.js has old patch. Cleaning up to apply new combined patch...")
+        patch_start = 'frappe.ui.toolbar.change_language = function'
+        idx = content.find(patch_start)
+        if idx != -1:
+            target_str = 'frappe.provide("frappe.search");'
+            target_idx = content.find(target_str)
+            if target_idx != -1:
+                class_start = 'frappe.ui.toolbar.Toolbar = class {'
+                class_idx = content.find(class_start)
+                if class_idx != -1:
+                    content = content[:target_idx + len(target_str)] + "\n\n" + content[class_idx:]
+                    print("Old patch cleaned up from toolbar.js")
+                    
+    if "change_language" in content and "show_add_stock_dialog" in content:
         print("toolbar.js is already patched and valid. Skipping.")
         return True
         
@@ -110,6 +125,103 @@ frappe.ui.toolbar.change_language = function(lang) {
 				window.location.reload();
 			}
 		}
+	});
+};
+
+frappe.ui.toolbar.show_add_stock_dialog = function() {
+	frappe.db.get_value('Warehouse', {warehouse_name: 'Finished Goods', company: 'Moh Speaker'}, 'name', (r) => {
+		let default_wh = r ? r.name : 'Finished Goods - MS';
+		
+		let d = new frappe.ui.Dialog({
+			title: __('አክል ክምችት (Add Stock)'),
+			fields: [
+				{
+					label: __('የምርት ስም (Item Name)'),
+					fieldname: 'item_name',
+					fieldtype: 'Link',
+					options: 'Item',
+					reqd: 1
+				},
+				{
+					label: __('መጠን (Quantity)'),
+					fieldname: 'qty',
+					fieldtype: 'Float',
+					reqd: 1
+				},
+				{
+					label: __('የአንዱ ዋጋ (Price per unit)'),
+					fieldname: 'price_per_unit',
+					fieldtype: 'Currency',
+					reqd: 1
+				},
+				{
+					label: __('መጋዘን (Warehouse)'),
+					fieldname: 'warehouse',
+					fieldtype: 'Link',
+					options: 'Warehouse',
+					reqd: 1,
+					default: default_wh
+				},
+				{
+					label: __('ቀን (Date)'),
+					fieldname: 'date',
+					fieldtype: 'Date',
+					reqd: 1,
+					default: frappe.datetime.get_today()
+				}
+			],
+			primary_action_label: __('አስገባ (Submit)'),
+			primary_action(values) {
+				d.hide();
+				
+				frappe.call({
+					method: 'frappe.client.insert',
+					args: {
+						doc: {
+							doctype: 'Stock Entry',
+							stock_entry_type: 'Material Receipt',
+							purpose: 'Material Receipt',
+							posting_date: values.date,
+							company: 'Moh Speaker',
+							items: [
+								{
+									item_code: values.item_name,
+									qty: values.qty,
+									t_warehouse: values.warehouse,
+									basic_rate: values.price_per_unit
+								}
+							]
+						}
+					},
+					callback: function(insert_res) {
+						if (!insert_res.exc && insert_res.message) {
+							let doc = insert_res.message;
+							frappe.call({
+								method: 'frappe.client.submit',
+								args: {
+									doc: doc
+								},
+								callback: function(submit_res) {
+									if (!submit_res.exc) {
+										frappe.msgprint({
+											title: __('ስኬት (Success)'),
+											message: __('ክምችት ተጨምሯል'),
+											indicator: 'green'
+										});
+										if (cur_frm && cur_frm.doctype === 'Stock Entry') {
+											cur_frm.reload_doc();
+										} else if (cur_list) {
+											cur_list.refresh();
+										}
+									}
+								}
+							});
+						}
+					}
+				});
+			}
+		});
+		d.show();
 	});
 };"""
 
