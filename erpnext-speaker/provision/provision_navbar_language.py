@@ -22,11 +22,20 @@ def patch_navbar():
     with open(NAVBAR_HTML_PATH, "r", encoding="utf-8") as f:
         content = f.read()
         
-    # Check if already patched
+    # If already patched, clean it up first to apply the updated version cleanly
     if "dropdown-language" in content:
-        print("navbar.html is already patched.")
-        return True
-        
+        print("navbar.html is already patched. Cleaning up old patch...")
+        start_tag = '<div class="nav-item dropdown dropdown-language"'
+        start_idx = content.find(start_tag)
+        if start_idx != -1:
+            menu_close_idx = content.find('</div>', start_idx + len(start_tag))
+            if menu_close_idx != -1:
+                main_close_idx = content.find('</div>', menu_close_idx + 6)
+                if main_close_idx != -1:
+                    end_pos = main_close_idx + 6
+                    content = content[:start_idx] + content[end_pos:]
+                    print("Old patch cleaned up from navbar.html")
+
     # Find the start of the search bar div
     search_str = '<div class="input-group search-bar text-muted hidden">'
     idx = content.find(search_str)
@@ -52,11 +61,11 @@ def patch_navbar():
 					<div class="nav-item dropdown dropdown-language" style="display: flex; align-items: center; margin-left: 8px; margin-right: 8px;">
 						<button class="btn-reset nav-link dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" id="language-switcher-btn" style="padding: 4px 10px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; background-color: var(--card-bg); height: 30px; color: var(--text-color);">
 							<span id="current-language-label">
-								{% if (frappe.boot.lang === 'am') { %}
+								{% if frappe.boot.lang == "am" %}
 									አማርኛ
-								{% } else { %}
+								{% else %}
 									English
-								{% } %}
+								{% endif %}
 							</span>
 							<svg class="es-icon icon-xs" style="width: 10px; height: 10px;"><use href="#es-line-down"></use></svg>
 						</button>
@@ -81,7 +90,7 @@ def patch_toolbar():
         content = f.read()
         
     if "change_language" in content:
-        print("toolbar.js is already patched.")
+        print("toolbar.js is already patched and valid. Skipping.")
         return True
         
     target = 'frappe.provide("frappe.search");'
@@ -121,7 +130,7 @@ if __name__ == "__main__":
         print("Patches applied successfully. Rebuilding assets...")
         os.chdir("/home/frappe/frappe-bench")
         
-        # Build assets for frappe
+        # Build assets for frappe using the hard link option
         res = subprocess.run(["bench", "build", "--app", "frappe", "--hard-link"], capture_output=True, text=True)
         print(res.stdout)
         if res.stderr:
