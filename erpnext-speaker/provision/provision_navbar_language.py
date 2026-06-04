@@ -249,6 +249,22 @@ if __name__ == "__main__":
             print("Errors during bench build:")
             print(res.stderr)
         
+        # Clean up cyclic link if created by esbuild
+        cyclic_link = "/home/frappe/frappe-bench/assets/assets"
+        if os.path.exists(cyclic_link):
+            try:
+                os.remove(cyclic_link)
+            except Exception:
+                pass
+                
+        # Synchronize assets to shared volume directory
+        print("Syncing assets to shared sites/assets_shared...")
+        subprocess.run(["mkdir", "-p", "/home/frappe/frappe-bench/sites/assets_shared"], capture_output=True)
+        subprocess.run(["sh", "-c", "cp -aL /home/frappe/frappe-bench/assets/. /home/frappe/frappe-bench/sites/assets_shared/"], capture_output=True)
+        subprocess.run(["rm", "-f", "/home/frappe/frappe-bench/sites/assets"], capture_output=True)
+        subprocess.run(["ln", "-s", "./assets_shared", "/home/frappe/frappe-bench/sites/assets"], capture_output=True)
+        print("Assets synchronized and symlinked successfully.")
+        
         # Clear cache
         print("Clearing site cache...")
         res_cache = subprocess.run(["bench", "--site", "Mohspeaker.local", "clear-cache"], capture_output=True, text=True)
