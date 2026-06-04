@@ -122,7 +122,7 @@ if __name__ == "__main__":
         os.chdir("/home/frappe/frappe-bench")
         
         # Build assets for frappe
-        res = subprocess.run(["bench", "build", "--app", "frappe"], capture_output=True, text=True)
+        res = subprocess.run(["bench", "build", "--app", "frappe", "--hard-link"], capture_output=True, text=True)
         print(res.stdout)
         if res.stderr:
             print("Errors during bench build:")
