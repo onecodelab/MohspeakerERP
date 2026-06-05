@@ -78,6 +78,7 @@ services:
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
+      - assets:/home/frappe/frappe-bench/assets
       - ./provision:/home/frappe/provision:ro
     depends_on:
       create-site:
@@ -99,6 +100,7 @@ services:
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
+      - assets:/home/frappe/frappe-bench/assets
     ports:
       - "8080:8080"
     depends_on:
@@ -153,3 +155,4 @@ volumes:
   db-data:
   sites:
   logs:
+  assets:

@@ -70,8 +70,8 @@ def patch_navbar():
 							<svg class="es-icon icon-xs" style="width: 10px; height: 10px;"><use href="#es-line-down"></use></svg>
 						</button>
 						<div class="dropdown-menu dropdown-menu-right" aria-labelledby="language-switcher-btn" id="language-switcher-menu" style="min-width: 100px;">
-							<button class="dropdown-item btn-reset" onclick="frappe.ui.toolbar.change_language('am')">አማርኛ</button>
-							<button class="dropdown-item btn-reset" onclick="frappe.ui.toolbar.change_language('en')">English</button>
+							<button class="dropdown-item btn-reset" onclick="frappe.ui.toolbar.change_language(&quot;am&quot;)">አማርኛ</button>
+							<button class="dropdown-item btn-reset" onclick="frappe.ui.toolbar.change_language(&quot;en&quot;)">English</button>
 						</div>
 					</div>"""
                     

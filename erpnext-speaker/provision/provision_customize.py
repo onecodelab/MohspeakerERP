@@ -125,6 +125,90 @@ def task3_simplify_dashboard():
         print("  WARNING: Home workspace not found. Skipping.")
         return
 
+    # Define the Number Cards
+    cards_to_create = [
+        {
+            "doctype": "Number Card",
+            "name": "Total Customers",
+            "label": "Total Customers",
+            "type": "Document Type",
+            "document_type": "Customer",
+            "function": "Count",
+            "is_public": 1,
+            "filters_json": '[["Customer","disabled","=","0",false]]'
+        },
+        {
+            "doctype": "Number Card",
+            "name": "Today's Sales",
+            "label": "Today's Sales",
+            "type": "Document Type",
+            "document_type": "Sales Invoice",
+            "function": "Sum",
+            "aggregate_function_based_on": "base_grand_total",
+            "is_public": 1,
+            "filters_json": '[["Sales Invoice","docstatus","=","1",false],["Sales Invoice","posting_date","Timespan","today",false]]',
+            "dynamic_filters_json": '[["Sales Invoice","company","=","frappe.defaults.get_user_default(\\"Company\\")"]]'
+        },
+        {
+            "doctype": "Number Card",
+            "name": "Monthly Sales",
+            "label": "Monthly Sales",
+            "type": "Document Type",
+            "document_type": "Sales Invoice",
+            "function": "Sum",
+            "aggregate_function_based_on": "base_grand_total",
+            "is_public": 1,
+            "filters_json": '[["Sales Invoice","docstatus","=","1",false],["Sales Invoice","posting_date","Timespan","this month",false]]',
+            "dynamic_filters_json": '[["Sales Invoice","company","=","frappe.defaults.get_user_default(\\"Company\\")"]]'
+        },
+        {
+            "doctype": "Number Card",
+            "name": "Yearly Sales",
+            "label": "Yearly Sales",
+            "type": "Document Type",
+            "document_type": "Sales Invoice",
+            "function": "Sum",
+            "aggregate_function_based_on": "base_grand_total",
+            "is_public": 1,
+            "filters_json": '[["Sales Invoice","docstatus","=","1",false],["Sales Invoice","posting_date","Timespan","this year",false]]',
+            "dynamic_filters_json": '[["Sales Invoice","company","=","frappe.defaults.get_user_default(\\"Company\\")"]]'
+        },
+        {
+            "doctype": "Number Card",
+            "name": "Pending Deliveries",
+            "label": "Pending Deliveries",
+            "type": "Document Type",
+            "document_type": "Sales Order",
+            "function": "Count",
+            "is_public": 1,
+            "filters_json": '[["Sales Order","docstatus","=","1",false],["Sales Order","status","in",["To Deliver","To Deliver and Bill"],false]]',
+            "dynamic_filters_json": '[["Sales Order","company","=","frappe.defaults.get_user_default(\\"Company\\")"]]'
+        },
+        {
+            "doctype": "Number Card",
+            "name": "Active Work Orders",
+            "label": "Active Work Orders",
+            "type": "Document Type",
+            "document_type": "Work Order",
+            "function": "Count",
+            "is_public": 1,
+            "filters_json": '[["Work Order","docstatus","=","1",false],["Work Order","status","not in",["Completed","Stopped","Cancelled"],false]]',
+            "dynamic_filters_json": '[["Work Order","company","=","frappe.defaults.get_user_default(\\"Company\\")"]]'
+        }
+    ]
+
+    for card_data in cards_to_create:
+        if not frappe.db.exists("Number Card", card_data["name"]):
+            card = frappe.get_doc(card_data)
+            card.insert(ignore_permissions=True)
+            print(f"  Created Number Card: {card_data['name']}")
+        else:
+            card = frappe.get_doc("Number Card", card_data["name"])
+            for k, v in card_data.items():
+                setattr(card, k, v)
+            card.save(ignore_permissions=True)
+            print(f"  Updated Number Card: {card_data['name']}")
+
     # Define our 5 shortcuts
     shortcuts = [
         {
@@ -184,7 +268,7 @@ def task3_simplify_dashboard():
         },
     ]
 
-    # Build a clean content with a header and only our shortcuts
+    # Build content with Number Cards, Chart, and Shortcuts
     content = [
         {
             "type": "header",
@@ -197,6 +281,66 @@ def task3_simplify_dashboard():
         {
             "type": "spacer",
             "data": {"col": 12},
+        },
+        {
+            "type": "number_card",
+            "data": {
+                "number_card_name": "Total Customers",
+                "col": 3,
+            },
+        },
+        {
+            "type": "number_card",
+            "data": {
+                "number_card_name": "Today's Sales",
+                "col": 3,
+            },
+        },
+        {
+            "type": "number_card",
+            "data": {
+                "number_card_name": "Monthly Sales",
+                "col": 3,
+            },
+        },
+        {
+            "type": "number_card",
+            "data": {
+                "number_card_name": "Yearly Sales",
+                "col": 3,
+            },
+        },
+        {
+            "type": "number_card",
+            "data": {
+                "number_card_name": "Pending Deliveries",
+                "col": 6,
+            },
+        },
+        {
+            "type": "number_card",
+            "data": {
+                "number_card_name": "Active Work Orders",
+                "col": 6,
+            },
+        },
+        {
+            "type": "chart",
+            "data": {
+                "chart_name": "Sales Order Trends",
+                "col": 12,
+            },
+        },
+        {
+            "type": "spacer",
+            "data": {"col": 12},
+        },
+        {
+            "type": "header",
+            "data": {
+                "text": "<span class=\"h4\"><b>Quick Access</b></span>",
+                "col": 12,
+            },
         },
     ]
     content.extend(shortcuts)
@@ -216,12 +360,14 @@ def task3_simplify_dashboard():
         home_ws.number_cards = []
 
     home_ws.save(ignore_permissions=True)
-    print("  Replaced Home workspace content with 5 shortcuts:")
-    print("    - Stock Entry")
-    print("    - Work Order")
-    print("    - Quality Inspection")
-    print("    - Delivery Note")
-    print("    - Stock Balance")
+    print("  Replaced Home workspace content with Number Cards, Chart, and 5 shortcuts:")
+    print("    - Total Customers")
+    print("    - Today's Sales")
+    print("    - Monthly Sales")
+    print("    - Yearly Sales")
+    print("    - Pending Deliveries")
+    print("    - Active Work Orders")
+    print("    - Sales Order Trends Chart")
     print("  TASK 3 COMPLETE")
 
 
@@ -553,6 +699,15 @@ def task6_set_warehouses():
     # Also set default on Stock Settings
     frappe.db.set_single_value("Stock Settings", "default_warehouse", fg_warehouse)
     print(f"  Set Stock Settings default warehouse to: {fg_warehouse}")
+
+    # Set default company globally and for User Defaults
+    frappe.db.set_single_value("Global Defaults", "default_company", COMPANY)
+    frappe.defaults.set_global_default("company", COMPANY)
+    frappe.defaults.set_global_default("Company", COMPANY)
+    for u in frappe.get_all("User", pluck="name") + ["__default"]:
+        frappe.defaults.set_user_default("company", COMPANY, user=u)
+        frappe.defaults.set_user_default("Company", COMPANY, user=u)
+    print(f"  Set Global and User Default Company to: {COMPANY} for all users")
 
     print("  TASK 6 COMPLETE")
 
